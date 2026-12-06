@@ -26,6 +26,16 @@ make run                             # serve the API at http://localhost:8000
 time. `make test` seeds a database and runs pytest; the full suite is green and
 runs in a few seconds.
 
+## Statement CSV export
+
+`GET /patients/{patient_id}/statement.csv` downloads the current statement as
+CSV. Each active statement line has a claim ID, service date, charge in dollars,
+and voided flag; the final `TOTAL` row contains charges, adjustments, and
+balance in dollars. Voided claims are excluded, as in the JSON statement.
+Spreadsheet-formula-like claim IDs and dates are prefixed with an apostrophe.
+An unknown patient returns an empty CSV with zero totals, matching the JSON
+statement. Like the JSON route, this export generates and saves a statement.
+
 ## Layout
 
 ```
