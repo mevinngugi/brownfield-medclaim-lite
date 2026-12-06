@@ -12,6 +12,36 @@ from medclaim.claims import void_claim
 from medclaim.models import Statement, StatementLine
 
 
+def test_statement_csv_endpoint_returns_200_with_csv_content(client, seed):
+    conn = db.connect()
+    try:
+        conn.execute(
+            "insert into patients (patient_id, name, mrn, payer_id) values (?, ?, ?, ?)",
+            ("CSV-ENDPOINT", "Test", "TEST-ENDPOINT", "AETNA-002"),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    claim = seed.claim(
+        "CSV-ENDPOINT",
+        12_345,
+        adjustment_cents=50,
+        service_date="2024-01-15",
+    )
+
+    response = TestClient(app).get("/patients/CSV-ENDPOINT/statement.csv")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/csv")
+    rows = list(csv.reader(StringIO(response.text)))
+    assert rows == [
+        ["claim_id", "service_date", "charge", "is_voided",
+         "total_charges", "total_adjustments", "balance"],
+        [claim.id, "2024-01-15", "123.45", "false", "", "", ""],
+        ["TOTAL", "", "", "", "123.45", "0.50", "122.95"],
+    ]
+
+
 def test_statement_csv_includes_current_lines_and_totals(client, seed):
     patient_id = "CSV-PATIENT"
     conn = db.connect()
